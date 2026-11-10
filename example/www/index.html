@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'"
+    />
+    <title>Firebase Messaging example</title>
+    <style>
+      body {
+        font: 17px system-ui;
+        padding: 2rem 1rem;
+      }
+      button {
+        margin: 0.4rem;
+        padding: 0.7rem;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Firebase Messaging</h1>
+    <button id="permission">Request permission</button>
+    <button id="status">Check permission</button>
+    <button id="token">Get FCM token</button>
+    <button id="initial">Get initial payload</button>
+    <button id="subscribe">Subscribe to news</button>
+    <button id="unsubscribe">Unsubscribe from news</button>
+    <button id="channel">Create news channel</button>
+    <button id="clear">Clear notifications</button>
+    <pre id="output" role="log"></pre>
+    <script src="cordova.js"></script>
+    <script src="js/index.js"></script>
+  </body>
+</html>

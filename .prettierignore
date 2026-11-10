@@ -1,0 +1,7 @@
+node_modules
+.build
+.swiftpm
+package-lock.json
+example/platforms
+example/plugins
+example/node_modules

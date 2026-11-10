@@ -1,0 +1,161 @@
+[
+  {
+    "name": "foreground mixed Android",
+    "platform": "android",
+    "title": "Hello",
+    "body": "World",
+    "data": {
+      "customId": "123",
+      "type": "message"
+    },
+    "tapped": false,
+    "expected": {
+      "title": "Hello",
+      "body": "World",
+      "customId": "123",
+      "type": "message",
+      "wasTapped": false
+    }
+  },
+  {
+    "name": "data-only",
+    "platform": "android",
+    "data": {
+      "count": "007",
+      "enabled": "false",
+      "unknown": "kept"
+    },
+    "tapped": false,
+    "expected": {
+      "count": "007",
+      "enabled": "false",
+      "unknown": "kept",
+      "wasTapped": false
+    }
+  },
+  {
+    "name": "missing optional fields",
+    "platform": "android",
+    "data": {},
+    "tapped": false,
+    "expected": {
+      "wasTapped": false
+    }
+  },
+  {
+    "name": "data title overrides Android notification",
+    "platform": "android",
+    "title": "Notification",
+    "body": "Body",
+    "data": {
+      "title": "Data title"
+    },
+    "tapped": false,
+    "expected": {
+      "title": "Data title",
+      "body": "Body",
+      "wasTapped": false
+    }
+  },
+  {
+    "name": "background tap extras",
+    "platform": "android",
+    "data": {
+      "google.message_id": "m1",
+      "customId": "123",
+      "from": "123456"
+    },
+    "tapped": true,
+    "expected": {
+      "google.message_id": "m1",
+      "customId": "123",
+      "from": "123456",
+      "wasTapped": true
+    }
+  },
+  {
+    "name": "cold-start tap",
+    "platform": "ios",
+    "data": {
+      "aps": {
+        "alert": {
+          "title": "Hello",
+          "body": "World"
+        }
+      },
+      "customId": "123"
+    },
+    "title": "Hello",
+    "body": "World",
+    "tapped": true,
+    "expected": {
+      "aps": {
+        "alert": {
+          "title": "Hello",
+          "body": "World"
+        }
+      },
+      "customId": "123",
+      "title": "Hello",
+      "subtitle": "",
+      "body": "World",
+      "wasTapped": true
+    }
+  },
+  {
+    "name": "iOS custom fields win",
+    "platform": "ios",
+    "data": {
+      "title": "Data title",
+      "body": "Data body",
+      "extra": "007",
+      "badge": "5"
+    },
+    "title": "Notification",
+    "body": "Body",
+    "tapped": false,
+    "expected": {
+      "title": "Data title",
+      "body": "Data body",
+      "extra": "007",
+      "badge": "5",
+      "subtitle": "",
+      "wasTapped": false
+    }
+  },
+  {
+    "name": "wasTapped must describe interaction",
+    "platform": "ios",
+    "data": {
+      "wasTapped": "true"
+    },
+    "tapped": false,
+    "expected": {
+      "title": "",
+      "subtitle": "",
+      "body": "",
+      "wasTapped": false
+    }
+  },
+  {
+    "name": "iOS delivered silent push",
+    "platform": "ios",
+    "silent": true,
+    "data": {
+      "aps": {
+        "content-available": 1
+      },
+      "customId": "007",
+      "gcm.message_id": "silent1"
+    },
+    "tapped": false,
+    "expected": {
+      "aps": {
+        "content-available": 1
+      },
+      "customId": "007",
+      "gcm.message_id": "silent1",
+      "wasTapped": false
+    }
+  }
+]

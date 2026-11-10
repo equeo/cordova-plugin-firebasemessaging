@@ -1,0 +1,11 @@
+node_modules/
+.build/
+.swiftpm/
+.DS_Store
+coverage/
+*.tgz
+example/platforms/
+example/plugins/
+example/node_modules/
+**/google-services.json
+**/GoogleService-Info.plist

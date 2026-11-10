@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android" id="cordova-plugin-equeo-firebasemessaging" version="1.0.0">
+  <name>Equeo Firebase Messaging</name>
+  <description>Swift/Kotlin Firebase Messaging with the legacy FCM API</description>
+  <license>MIT</license>
+  <engines>
+    <engine name="cordova" version=">=13.0.0 &lt;14.0.0" />
+    <engine name="cordova-ios" version=">=8.0.0 &lt;9.0.0" />
+    <engine name="cordova-android" version=">=15.0.0 &lt;16.0.0" />
+  </engines>
+  <js-module src="www/FCMPlugin.js" name="FCMPlugin"><clobbers target="FCM" /></js-module>
+  <hook type="before_plugin_rm" src="scripts/configure.js" />
+  <hook type="after_plugin_add" src="scripts/configure.js" />
+  <hook type="before_prepare" src="scripts/configure.js" />
+  <hook type="after_prepare" src="scripts/configure.js" />
+  <platform name="ios" package="swift">
+    <config-file target="config.xml" parent="/*">
+      <feature name="FCMPlugin"><param name="ios-package" value="FCMPlugin" /><param name="onload" value="true" /></feature>
+    </config-file>
+    <config-file target="*-Info.plist" parent="UIBackgroundModes"><array><string>remote-notification</string></array></config-file>
+  </platform>
+  <platform name="android">
+    <preference name="ANDROID_DEFAULT_NOTIFICATION_ICON" default="@mipmap/ic_launcher" />
+    <config-file target="res/xml/config.xml" parent="/*">
+      <feature name="FCMPlugin"><param name="android-package" value="com.equeo.firebase.messaging.FCMPlugin" /><param name="onload" value="true" /></feature>
+      <preference name="GradlePluginKotlinEnabled" value="true" />
+    </config-file>
+    <config-file target="AndroidManifest.xml" parent="/manifest"><uses-permission android:name="android.permission.POST_NOTIFICATIONS" /></config-file>
+    <config-file target="AndroidManifest.xml" parent="/manifest/application">
+      <provider android:name="com.equeo.firebase.messaging.FCMInitProvider" android:authorities="${applicationId}.equeo-fcm-init" android:exported="false" android:initOrder="90" />
+      <service android:name="com.equeo.firebase.messaging.FCMMessagingService" android:exported="false">
+        <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+      </service>
+      <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="$ANDROID_DEFAULT_NOTIFICATION_ICON" />
+    </config-file>
+    <config-file target="AndroidManifest.xml" parent="/manifest/application/activity[@android:name='MainActivity']">
+      <intent-filter><action android:name="FCM_PLUGIN_ACTIVITY" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+    </config-file>
+    <framework src="src/android/firebase.gradle" custom="true" type="gradleReference" />
+    <source-file src="src/android/FCMPlugin.kt" target-dir="app/src/main/kotlin/com/equeo/firebase/messaging" />
+    <source-file src="src/android/FCMMessagingService.kt" target-dir="app/src/main/kotlin/com/equeo/firebase/messaging" />
+    <source-file src="src/android/RuntimeState.kt" target-dir="app/src/main/kotlin/com/equeo/firebase/messaging" />
+    <source-file src="src/android/EventState.kt" target-dir="app/src/main/kotlin/com/equeo/firebase/messaging" />
+    <source-file src="src/android/Payload.kt" target-dir="app/src/main/kotlin/com/equeo/firebase/messaging" />
+    <source-file src="src/android/Channels.kt" target-dir="app/src/main/kotlin/com/equeo/firebase/messaging" />
+  </platform>
+</plugin>

@@ -1,0 +1,6 @@
+// Applied only to the generated smoke application, never to consuming applications.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.17'
+}
+android.testOptions.unitTests.includeAndroidResources = true

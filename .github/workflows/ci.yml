@@ -1,0 +1,67 @@
+name: Validate plugin
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  javascript:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check:generated
+      - run: npm run build
+      - run: npm test
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm run check:generated
+      - run: npm pack --dry-run
+      - run: npm run check:package
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.14.2'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: npm ci
+      - run: node scripts/smoke.cjs android --build
+        env:
+          FCM_SMOKE_DIR: ${{ runner.temp }}/fcm-smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-test-results
+          path: ${{ runner.temp }}/fcm-smoke/platforms/android/app/build/reports/tests
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Require Xcode 26.2 or newer
+        run: |
+          xcodebuild -version
+          node -e "const {execSync}=require('node:child_process');const [a,b]=execSync('xcodebuild -version').toString().match(/Xcode (\d+)\.(\d+)/).slice(1).map(Number);if(a<26||(a===26&&b<2))process.exit(1)"
+      - run: npm ci
+      - run: npm run test:native:swift
+      - run: node scripts/smoke.cjs ios --build
+        env:
+          FCM_SMOKE_DIR: ${{ runner.temp }}/fcm-smoke

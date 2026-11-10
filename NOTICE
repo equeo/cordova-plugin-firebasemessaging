@@ -1,0 +1,7 @@
+This plugin preserves the public interface of the MIT-licensed legacy project:
+https://github.com/equeo/cordova-plugin-fcm-equeo-legacy
+Audited revision: 42a15538401f8047c6570d5d679c52fe906216cc
+Legacy package author: André Augusto Tissot; originating FCM plugin by GAEL/Gaesof.
+Interface definitions and API behavior are derived from that project.
+The upstream MIT license is retained in LICENSE.
+Native implementations, configuration hooks, and build/test tooling are rewritten.

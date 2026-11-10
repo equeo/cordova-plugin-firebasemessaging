@@ -1,0 +1,72 @@
+{
+  "name": "@equeo-legacy/cordova-plugin-firebasemessaging",
+  "version": "1.0.0",
+  "description": "Modern Swift/Kotlin Firebase Messaging for Cordova with the legacy FCM API",
+  "license": "MIT",
+  "main": "www/FCMPlugin.js",
+  "types": "types/FCMPlugin.d.ts",
+  "files": [
+    "plugin.xml",
+    "Package.swift",
+    "src/ios",
+    "src/android",
+    "www",
+    "types",
+    "scripts/configure.js",
+    "README.md",
+    "MIGRATION.md",
+    "COMPATIBILITY.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "docs",
+    "example",
+    "tests/ios",
+    "tests/fixtures"
+  ],
+  "cordova": {
+    "id": "cordova-plugin-equeo-firebasemessaging",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "cordova-ios",
+    "cordova-android",
+    "firebase",
+    "fcm",
+    "push"
+  ],
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check:generated": "node scripts/build.cjs --check",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "smoke": "node scripts/smoke.cjs",
+    "prepack": "npm run check:generated",
+    "test:native:swift": "node scripts/test-swift.cjs",
+    "check:package": "node scripts/verify-package.cjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/cordova": "11.0.3",
+    "cordova": "13.0.0",
+    "cordova-common": "6.0.0",
+    "eslint": "10.14.0",
+    "globals": "17.14.0",
+    "plist": "3.1.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.2",
+    "vitest": "5.1.0",
+    "xcode": "4.0.0"
+  }
+}

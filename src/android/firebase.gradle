@@ -1,0 +1,6 @@
+// Kotlin and Google Services plugins are applied by Cordova's supported preferences.
+// Do not declare a second buildscript classloader or override the host AGP/Gradle.
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:35.1.0')
+    implementation 'com.google.firebase:firebase-messaging'
+}
