@@ -1,5 +1,63 @@
 # Validation — 10 November 2026
 
+## Local version 1.0.1 — 4 December 2026
+
+- Version 1.0.1 is prepared as a local package; nothing was published to npm.
+  Package metadata, Cordova XML, and both root lockfile version entries agree.
+- All 73 JavaScript/configuration tests passed. The added iOS cases cover empty
+  Debug/Release entitlements, unrelated capabilities and extension targets,
+  preservation of existing environments and entitlements, explicit production
+  configuration, scoped installation variables, missing files, inherited/custom
+  signing paths, custom configurations, idempotence, and invalid settings.
+- Lint, type checking, formatting, generated-file checks, package identity/version
+  checks, and package-content checks passed. The package includes 33 files and no
+  Firebase application configuration or credentials.
+- An extracted copy of the packed artifact installed into a fresh application
+  with Cordova CLI 13.0.0 and cordova-ios 8.2.0. Repeated prepare succeeded and
+  verified `com.apple.Push` on the application target plus `aps-environment` in
+  both signing files. Removal, iOS platform recreation, reinstallation, and prepare
+  succeeded with the capability and entitlements restored.
+- The packed artifact's iOS simulator build passed with Xcode 27.2 and Firebase
+  Apple SDK 13.1.1 (`CODE_SIGNING_ALLOWED=NO`). Build log:
+  `/private/tmp/fcm-1.0.1-ios-build.log`; migration log:
+  `/private/tmp/fcm-1.0.1-ios-migration.log`.
+- The installation fixture reused the local cordova-ios 8.2.0 package and its
+  installed parser dependencies for offline npm operation; npm lifecycle scripts
+  were disabled to keep that source package unchanged. Xcode resolved Firebase
+  packages and built a separate temporary application.
+- Cordova CLI 13 attempted a registry lookup for a direct local `.tgz` plugin
+  argument. Installation from the extracted `package` directory passed; local
+  installation documentation uses that form.
+- Real-device APNs registration, provisioning/profile entitlement selection,
+  distribution export, and actual push delivery were not tested. No push was sent
+  and no consuming application or auth-server source was edited.
+
+## Scoped plugin ID — 19 November 2026
+
+The npm name, `plugin.xml` ID, package.json Cordova ID, and Swift package/product
+name now match: `@equeo-legacy/cordova-plugin-firebasemessaging`.
+
+- 63 JavaScript/configuration tests passed, including scoped-ID installation
+  variables. Lint, strict type checking, formatting, generated-file checks, and
+  package identity/content validation passed.
+- The packed plugin installed into a fresh application using Cordova CLI 13.0.0,
+  cordova-android 15.1.0, and cordova-ios 8.2.0. Repeated prepare succeeded.
+- The Android APK build and all 9 Kotlin/Robolectric tests passed with JDK 17 and
+  Cordova's Gradle 8.14.2. The iOS simulator build passed with Xcode 27.2.
+- Removal by the scoped ID succeeded on both platforms. The smoke test verified
+  that the iOS scene adapter and scoped Swift package reference were removed.
+  Reinstallation and prepare passed after recreating the generated iOS platform.
+- Cordova iOS 8 creates an empty `Podfile` when removing even an SPM-only plugin.
+  Preparing that leftover file requested CocoaPods. Migration and the removal
+  smoke test now recreate the generated iOS platform to avoid that upstream
+  artifact. No application Podfile is deleted by this plugin's hooks, and Firebase
+  continues to use SPM exclusively.
+- JavaScript test discovery is restricted to `tests/javascript/**/*.test.js` so
+  Xcode/SwiftPM dependency checkouts in `.build` do not enter this plugin's suite.
+
+The original implementation results below remain the record of the earlier
+unscoped-ID baseline. Physical-device delivery is still a separate release check.
+
 ## Environment and selected versions
 
 - Node 24.21.0 LTS and npm 11.19.0 exercised for release checks. Initial exploratory

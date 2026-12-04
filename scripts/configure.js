@@ -1,7 +1,7 @@
 /* Use Cordova/platform-owned parsers; no npm runtime dependencies are required. */
 const fs = require('node:fs');
 const path = require('node:path');
-const pluginId = 'cordova-plugin-equeo-firebasemessaging';
+const pluginId = require('../package.json').cordova.id;
 
 function write(file, content) {
   if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return;
@@ -16,6 +16,108 @@ function read(file, platform) {
       `FCM ${platform}: cannot read ${file}. Download this platform's Firebase configuration into the Cordova project root, or set FCM_${platform.toUpperCase()}_CONFIG_FILE. ${error.message}`,
       { cause: error },
     );
+  }
+}
+
+function configureIosPush(project, native, plist, environment) {
+  if (environment && !['development', 'production'].includes(environment))
+    throw new Error(
+      'FCM iOS: FCM_APNS_ENVIRONMENT must be development or production.',
+    );
+  const target = project.getTarget('com.apple.product-type.application');
+  if (!target)
+    throw new Error(
+      'FCM iOS: cannot find the application target for Push Notifications.',
+    );
+
+  const owner = project.getFirstProject().firstProject;
+  owner.attributes ||= {};
+  owner.attributes.TargetAttributes ||= {};
+  const attributes = (owner.attributes.TargetAttributes[target.uuid] ||= {});
+  attributes.SystemCapabilities ||= {};
+  attributes.SystemCapabilities['com.apple.Push'] = {
+    ...attributes.SystemCapabilities['com.apple.Push'],
+    enabled: 1,
+  };
+
+  const unquote = (value) => String(value).replace(/^"(.*)"$/, '$1');
+  const lists = project.hash.project.objects.XCConfigurationList;
+  const configurations = project.pbxXCBuildConfigurationSection();
+  const appList = lists[target.target.buildConfigurationList];
+  const projectList = lists[owner.buildConfigurationList];
+  for (const { value } of appList.buildConfigurations) {
+    const configuration = configurations[value];
+    const name = unquote(configuration.name);
+    const inherited =
+      projectList.buildConfigurations
+        .map(({ value }) => configurations[value])
+        .find((item) => unquote(item.name) === name)?.buildSettings || {};
+    const settings = configuration.buildSettings;
+    if (!settings.CODE_SIGN_ENTITLEMENTS && !inherited.CODE_SIGN_ENTITLEMENTS)
+      settings.CODE_SIGN_ENTITLEMENTS =
+        '"App/Entitlements-$(CONFIGURATION).plist"';
+    const variables = {
+      ...inherited,
+      ...settings,
+      TARGET_NAME: unquote(target.target.name),
+      CONFIGURATION: name,
+      SRCROOT: native,
+      PROJECT_DIR: native,
+      PROJECT_NAME: 'App',
+    };
+    let relative = unquote(
+      settings.CODE_SIGN_ENTITLEMENTS || inherited.CODE_SIGN_ENTITLEMENTS,
+    );
+    for (let pass = 0; pass < 10; pass++) {
+      const expanded = relative.replace(
+        /\$\(([^)]+)\)|\$\{([^}]+)\}/g,
+        (match, a, b) =>
+          variables[a || b] === undefined ? match : unquote(variables[a || b]),
+      );
+      if (expanded === relative) break;
+      relative = expanded;
+    }
+    if (/\$[({]/.test(relative))
+      throw new Error(
+        `FCM iOS: cannot resolve CODE_SIGN_ENTITLEMENTS for ${name}: ${relative}. Use a project-relative path or standard Xcode build settings.`,
+      );
+    const file = path.resolve(native, relative);
+    let entitlements = {};
+    if (fs.existsSync(file)) {
+      try {
+        entitlements = plist.parse(fs.readFileSync(file, 'utf8'));
+        if (
+          !entitlements ||
+          Array.isArray(entitlements) ||
+          typeof entitlements !== 'object'
+        )
+          throw new Error('expected a plist dictionary');
+      } catch (error) {
+        throw new Error(
+          `FCM iOS: cannot parse entitlements ${file}: ${error.message}`,
+          { cause: error },
+        );
+      }
+    }
+    // Match Xcode's initial capability setup. Distribution signing/export selects
+    // the final environment from the profile; manual signing can opt in explicitly.
+    const desired =
+      environment || entitlements['aps-environment'] || 'development';
+    if (typeof desired !== 'string' || !desired.trim())
+      throw new Error(
+        `FCM iOS: invalid aps-environment in ${file}. Use development, production, or an Xcode build-setting expression.`,
+      );
+    if (
+      !['development', 'production'].includes(desired) &&
+      !/\$[({]/.test(desired)
+    )
+      throw new Error(
+        `FCM iOS: invalid aps-environment in ${file}. Use development, production, or an Xcode build-setting expression.`,
+      );
+    if (entitlements['aps-environment'] !== desired) {
+      entitlements['aps-environment'] = desired;
+      write(file, plist.build(entitlements));
+    }
   }
 }
 module.exports = function configure(context) {
@@ -179,8 +281,15 @@ module.exports = function configure(context) {
           target: project.getFirstTarget().uuid,
           sourceTree: 'SOURCE_ROOT',
         });
-        write(projectFile, project.writeSync());
       }
+      configureIosPush(
+        project,
+        native,
+        plist,
+        config.getPreference('FCM_APNS_ENVIRONMENT', 'ios') ||
+          variables.FCM_APNS_ENVIRONMENT,
+      );
+      write(projectFile, project.writeSync());
       const sceneFile = path.join(native, 'App', 'SceneDelegate.swift');
       const scene = fs.readFileSync(sceneFile, 'utf8');
       if (!scene.includes('FCMSceneDelegate')) {

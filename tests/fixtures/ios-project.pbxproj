@@ -1,0 +1,113 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXProject section */
+		A00000000000000000000001 = {
+			isa = PBXProject;
+			attributes = {
+				TargetAttributes = {
+					A00000000000000000000002 = {
+						ProvisioningStyle = Automatic;
+						SystemCapabilities = {
+							com.apple.BackgroundModes = {
+								enabled = 1;
+							};
+						};
+					};
+				};
+			};
+			buildConfigurationList = A00000000000000000000010;
+			targets = (
+				A00000000000000000000002 /* App */,
+				A00000000000000000000003 /* Extension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXNativeTarget section */
+		A00000000000000000000002 = {
+			isa = PBXNativeTarget;
+			name = App;
+			productType = "com.apple.product-type.application";
+			buildConfigurationList = A00000000000000000000011;
+		};
+		A00000000000000000000003 = {
+			isa = PBXNativeTarget;
+			name = Extension;
+			productType = "com.apple.product-type.app-extension";
+			buildConfigurationList = A00000000000000000000012;
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000004 = {isa = PBXFileReference; path = "App/Resources/GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin XCConfigurationList section */
+		A00000000000000000000010 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000020 /* Debug */,
+				A00000000000000000000021 /* Release */,
+			);
+		};
+		A00000000000000000000011 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000022 /* Debug */,
+				A00000000000000000000023 /* Release */,
+			);
+		};
+		A00000000000000000000012 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000024 /* Debug */,
+			);
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCBuildConfiguration section */
+		A00000000000000000000020 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+			};
+		};
+		A00000000000000000000021 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+			};
+		};
+		A00000000000000000000022 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(TARGET_NAME)/Entitlements-$(CONFIGURATION).plist";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = FIXTURETEAM;
+			};
+		};
+		A00000000000000000000023 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "$(TARGET_NAME)/Entitlements-$(CONFIGURATION).plist";
+				CODE_SIGN_STYLE = Manual;
+				PROVISIONING_PROFILE_SPECIFIER = "Fixture Profile";
+			};
+		};
+		A00000000000000000000024 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Extension/Custom.entitlements";
+			};
+		};
+/* End XCBuildConfiguration section */
+	};
+	rootObject = A00000000000000000000001;
+}

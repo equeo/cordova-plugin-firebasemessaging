@@ -1,5 +1,10 @@
 # Legacy compatibility audit
 
+The current npm name and Cordova plugin ID are both
+`@equeo-legacy/cordova-plugin-firebasemessaging`. The JavaScript global `FCM` and
+native service `FCMPlugin` remain unchanged. Applications using the former unscoped
+ID must remove it before installing the scoped ID; see MIGRATION.md.
+
 Audited https://github.com/equeo/cordova-plugin-fcm-equeo-legacy at
 `42a15538401f8047c6570d5d679c52fe906216cc` (package 7.8.0), including
 plugin.xml, package.json, compiled www, all src/www, native sources, typings,

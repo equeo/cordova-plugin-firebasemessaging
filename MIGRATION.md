@@ -1,5 +1,42 @@
 # Migration from the legacy FCM plugin
 
+Version 1.0.1 is prepared as a local package and is not published to npm. Install
+this checkout or extract the supplied `.tgz` and install its `package` directory;
+the registry commands below apply to a future publication. Cordova CLI 13's direct
+tarball installation attempts a registry lookup, so use the extracted directory.
+
+For an app already using the scoped plugin ID, remove the installed copy, then add
+the extracted 1.0.1 package or checkout. Use the iOS platform recreation procedure below if
+Cordova creates an empty Podfile during removal. Save application-owned native
+customizations before recreating a platform. Preparing the updated plugin repairs
+missing Push Notifications capability and APNs entitlements; a native rebuild is
+required. Existing APNs environments are preserved unless `FCM_APNS_ENVIRONMENT`
+is explicitly set. See the README for manual signing configuration.
+
+If you installed an earlier checkout of this replacement plugin, remove its former
+ID before installing the current scoped ID:
+
+For an application with iOS, save any application-owned native customizations before
+recreating the generated iOS platform:
+
+```sh
+cordova plugin rm cordova-plugin-equeo-firebasemessaging
+cordova platform rm ios
+cordova plugin add /absolute/path/to/cordova-plugin-firebasemessaging
+cordova platform add ios@8.2.0
+cordova prepare
+```
+
+For Android-only applications, omit the two iOS platform commands. Recreating iOS
+also avoids a Cordova iOS 8 removal quirk: it can create an empty `Podfile` even for
+SPM-only plugins, causing the next prepare to request CocoaPods. The plugin does
+not delete application Podfiles or add Firebase CocoaPods dependencies.
+
+After publication, use `@equeo-legacy/cordova-plugin-firebasemessaging` instead of the
+local path. The npm name and Cordova plugin ID now match. Reapply any installation
+variables when reinstalling; application-level configuration preferences remain in
+`config.xml`. The `FCM` global and `FCMPlugin` native service name are unchanged.
+
 1. Check `cordova plugin list` and remove the installed legacy ID. The audited
    repository used `cordova-plugin-fcm-with-dependecy-updated`:
 
@@ -15,8 +52,9 @@
    `FCM_ANDROID_CONFIG_FILE` / `FCM_IOS_CONFIG_FILE` preferences.
 4. Remove `FirebaseAppDelegateProxyEnabled=false` from application configuration.
    Remove legacy AppDelegate categories and Firebase CocoaPods integration. Enable
-   Push Notifications in signing/provisioning; the plugin does not set a fixed
-   aps-environment value.
+   push notifications on the Apple App ID and use a matching provisioning profile.
+   Version 1.0.1 configures the Xcode capability and fills missing APNs entitlements;
+   review `FCM_APNS_ENVIRONMENT` in the README when using manual signing.
 5. Remove obsolete SDK/tool version variables: `ANDROID_FCM_VERSION`,
    `ANDROID_IID_VERSION`, `ANDROID_FIREBASE_BOM_VERSION`,
    `ANDROID_GOOGLE_SERVICES_VERSION`, `ANDROID_GRADLE_TOOLS_VERSION`,

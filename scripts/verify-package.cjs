@@ -1,7 +1,21 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { PluginInfo } = require('cordova-common');
 const root = path.resolve(__dirname, '..');
+const metadata = require('../package.json');
+const plugin = new PluginInfo(root);
+if (metadata.cordova.id !== metadata.name || plugin.id !== metadata.name)
+  throw new Error(
+    'Cordova XML ID, package.json cordova.id and npm name must match',
+  );
+const lock = require('../package-lock.json');
+if (
+  plugin.version !== metadata.version ||
+  lock.version !== metadata.version ||
+  lock.packages[''].version !== metadata.version
+)
+  throw new Error('Package, Cordova XML and lockfile versions must match');
 const result = spawnSync(
   process.platform === 'win32' ? 'npm.cmd' : 'npm',
   ['pack', '--dry-run', '--json', '--ignore-scripts'],
@@ -46,6 +60,8 @@ for (const file of files) {
 }
 if (info.name !== '@equeo-legacy/cordova-plugin-firebasemessaging')
   throw new Error('Incorrect package name');
+if (info.version !== metadata.version)
+  throw new Error('Incorrect package version');
 console.log(
   `Verified npm package: ${files.size} files; native sources, hook, compiled bridge, declarations and example included; no Firebase config files.`,
 );

@@ -35,6 +35,10 @@ mode; those change backend addressing semantics. See the [compatibility exceptio
 
 ## Install
 
+Version **1.0.1** is an unpublished local package. Use this checkout or extract the
+supplied tarball and install its `package` directory. Registry installation commands
+in this guide apply only after a future publication.
+
 Create Firebase Android/iOS applications whose package/bundle IDs exactly match
 Cordova's `config.xml`. Download their Firebase configurations to the Cordova root:
 
@@ -47,7 +51,7 @@ my-app/
 ```
 
 ```sh
-cordova plugin add @equeo-legacy/cordova-plugin-firebasemessaging
+cordova plugin add /absolute/path/to/cordova-plugin-firebasemessaging
 cordova platform add android@15.1.0
 cordova platform add ios@8.2.0
 cordova prepare
@@ -58,9 +62,11 @@ platforms is supported. Missing, malformed, or mismatched configuration fails pr
 with the source path and an actionable message. Configuration is never downloaded or
 generated for you. Do not place these files in `www`.
 
-For a checkout of this repository, use `cordova plugin add /absolute/path/to/cordova-plugin-firebasemessaging`.
-The stable Cordova XML ID is `cordova-plugin-equeo-firebasemessaging`; the npm package
-has the scoped identity above. Both were verified through Cordova CLI installation.
+For a tarball, extract it first, then use `cordova plugin add /absolute/path/to/extracted/package`.
+The Cordova XML ID and npm package name are both
+`@equeo-legacy/cordova-plugin-firebasemessaging`. An earlier checkout used the XML ID
+`cordova-plugin-equeo-firebasemessaging`; remove that ID before installing this one
+(see MIGRATION.md).
 
 Optional paths, resolved against the Cordova project root (absolute paths also work):
 
@@ -106,10 +112,33 @@ are retained for other plugins; remove them yourself if no longer needed.
 
 ### iOS APNs and signing
 
-Enable **Push Notifications** on the Apple App ID and the Xcode application target;
-use a provisioning profile with the correct `aps-environment` entitlement. Xcode and
-your signing setup must supply the appropriate environment. This plugin never writes
-an entitlement environment, signing identity, account, or provisioning profile.
+Since 1.0.1, installation and `cordova prepare ios` enable **Push Notifications**
+on the Xcode application target and add `aps-environment` to the entitlements files
+selected by that target's build configurations. Custom paths, unrelated entitlements,
+other capabilities, signing settings, and extension targets are preserved. Missing
+entitlements files and signing-file references are created when needed.
+
+Existing APNs environment values are preserved. Missing values start as
+`development`, matching Xcode's initial capability setup; distribution signing/export
+selects the final environment from the provisioning profile. For manual production
+signing, or to explicitly manage the environment through Cordova, set:
+
+```xml
+<platform name="ios">
+  <preference name="FCM_APNS_ENVIRONMENT" value="production" />
+</platform>
+```
+
+This preference accepts `development` or `production` and overrides existing values
+on prepare. Without it, existing Xcode build-setting expressions are also retained.
+Unresolvable signing-file paths and invalid entitlement settings fail with an
+actionable error. The capability and entitlements are retained on plugin removal
+because other notification plugins or app code may still need them.
+
+Enable push on the Apple App ID and use a provisioning profile that includes the
+matching APNs entitlement. The plugin does not create or alter signing identities,
+Apple accounts, provisioning profiles, or server credentials. Automatic signing in
+Xcode can update the App ID/profile when your account has the required access.
 Upload your APNs key (or certificate) to Firebase's Cloud Messaging settings. Never
 ship an APNs private key in the app. Remote notification background mode is added
 through Cordova metadata, but background/silent delivery remains subject to iOS.
@@ -146,7 +175,9 @@ document.addEventListener('deviceready', async () => {
   const initial = await FCM.getInitialPushPayload();
   console.log('launch notification', initial);
   const permission = await FCM.requestPushPermission();
-  console.log(permission, await FCM.getToken());
+  console.log('notification permission', permission);
+  // On iOS, permission completion does not mean APNs registration has completed.
+  // The token-refresh listener above receives the token when registration finishes.
   await FCM.subscribeToTopic('news');
   // Later: subscription.dispose();
 });
@@ -344,6 +375,11 @@ npm run test:native:swift             # macOS/Xcode: pure state/payload tests
 node scripts/smoke.cjs android --build # Android SDK + JDK 17 + Gradle on PATH
 node scripts/smoke.cjs ios --build     # Xcode 26.2+
 ```
+
+Add `--verify-remove` to a smoke command to verify removal by the scoped ID,
+restoration of the iOS scene adapter, and successful reinstallation. This recreates
+the generated iOS platform to avoid Cordova's empty-Podfile removal quirk (see
+MIGRATION.md). CI includes this check for both native platforms.
 
 Smoke scripts generate **nonfunctional build fixtures** in a temporary application;
 they cannot test delivery. Never copy those into production. The [example](example/)

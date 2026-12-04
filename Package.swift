@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "cordova-plugin-equeo-firebasemessaging",
+    name: "@equeo-legacy/cordova-plugin-firebasemessaging",
     platforms: [.iOS(.v15)],
-    products: [.library(name: "cordova-plugin-equeo-firebasemessaging", targets: ["EqueoFirebaseMessaging"])],
+    products: [.library(name: "@equeo-legacy/cordova-plugin-firebasemessaging", targets: ["EqueoFirebaseMessaging"])],
     dependencies: [
         // Cordova's installer replaces this dependency with the host Cordova package.
         .package(url: "https://github.com/apache/cordova-ios.git", branch: "master"),

@@ -1,5 +1,16 @@
 # Implementation delivery
 
+## Local version 1.0.1 — 4 December 2026
+
+This version is prepared for local installation and is not published to npm. The
+iOS prepare hook now enables the application target's Push Notifications
+capability and fills missing APNs entitlements. It follows the target's signing
+file paths, including inherited paths and custom build-configuration names, and
+preserves unrelated entitlements, capabilities, and signing settings. Existing
+APNs environments are retained unless `FCM_APNS_ENVIRONMENT` explicitly selects
+`development` or `production`; missing values use Xcode's development default.
+Signing profiles, Apple accounts, and Firebase APNs credentials remain app-owned.
+
 ## Architecture
 
 The public TypeScript bridge compiles directly to CommonJS. The singleton, global
@@ -7,6 +18,11 @@ FCM, named/default exports, constructor, Promise signatures, events, listener
 identity/once/disposal and CustomEvent.detail are preserved. One native callback is
 shared by all instances. Both direct EventTarget and helper listeners participate in
 a bounded startup drain without replaying already delivered events.
+
+The npm name, Cordova XML ID, package.json Cordova ID, and Swift package/product
+identity are all `@equeo-legacy/cordova-plugin-firebasemessaging`. Configuration hooks
+read the ID from package metadata. Earlier checkouts used an unscoped Cordova ID;
+MIGRATION.md describes removing that installation before adding the scoped one.
 
 Swift separates commands, Firebase configuration validation, a process coordinator,
 and queue/initial state. The scene adapter captures a cold-start notification before
