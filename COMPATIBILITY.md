@@ -1,72 +1,70 @@
-# Legacy compatibility audit
+# Legacy API compatibility
 
-The current npm name and Cordova plugin ID are both
-`@equeo-legacy/cordova-plugin-firebasemessaging`. The JavaScript global `FCM` and
-native service `FCMPlugin` remain unchanged. Applications using the former unscoped
-ID must remove it before installing the scoped ID; see MIGRATION.md.
+[AI:X — EXECUTE](https://0rwx.com/) · [Documentation index](docs/README.md)
 
-Audited https://github.com/equeo/cordova-plugin-fcm-equeo-legacy at
-`42a15538401f8047c6570d5d679c52fe906216cc` (package 7.8.0), including
-plugin.xml, package.json, compiled www, all src/www, native sources, typings,
-scripts, and README. This matrix was recorded before implementation.
+The reference implementation was audited from
+[equeo/cordova-plugin-fcm-equeo-legacy](https://github.com/equeo/cordova-plugin-fcm-equeo-legacy)
+at commit `42a15538401f8047c6570d5d679c52fe906216cc` (package 7.8.0), including its
+JavaScript, declarations, native sources, plugin metadata, scripts, and README.
 
-| Public method             | Native action             | Legacy behavior                                                                        | Replacement / differences                                                                                             | Tests                                  |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| clearAllNotifications     | same                      | void; Android cancels all; iOS resets badge                                            | void; removes delivered notifications, no badge management                                                            | bridge, native smoke                   |
-| createNotificationChannel | same                      | Android channel; iOS JS no-op                                                          | same; valid default importance; rejects invalid options                                                               | bridge, Android channels               |
-| deleteInstanceId          | same                      | deprecated Instance ID deletion                                                        | deletes default Messaging token only; does not delete shared Installation identity or promise topic/server revocation | bridge, native smoke                   |
-| getAPNSToken              | same (iOS only)           | string or absent; Android empty string                                                 | actual hex APNs token; rejects if unavailable; Android empty string                                                   | bridge, native smoke                   |
-| getInitialPushPayload     | same                      | first stored payload, non-consuming; incorrectly includes warm taps/background receipt | non-consuming cold-start tap only, null for normal start                                                              | bridge, native state                   |
-| getToken                  | same                      | string; iOS indefinite polling; Android error object                                   | string; SDK completion and actionable failure                                                                         | bridge                                 |
-| hasPermission             | same                      | iOS boolean/undefined when undecided; Android 0/1 converted to boolean                 | strict boolean; actual authorization, provisional allowed; undecided false                                            | bridge, native permissions             |
-| requestPushPermission     | same                      | iOS args [timeout=10, interval=0.3]; Android JS resolves true                          | same signature/serialization; obsolete options ignored; Android runtime permission                                    | bridge, native smoke                   |
-| subscribeToTopic          | same                      | declared void; iOS actually returns topic; did not await SDK                           | void after SDK succeeds; SDK errors reject                                                                            | bridge                                 |
-| unsubscribeFromTopic      | same                      | as above                                                                               | void after SDK succeeds; SDK errors reject                                                                            | bridge                                 |
-| onNotification            | startJsEventBridge        | notification CustomEvent.detail, once/dispose, no replay                               | same; bounded native and startup JS buffers                                                                           | bridge, payload fixtures, native state |
-| onTokenRefresh            | startJsEventBridge        | tokenRefresh CustomEvent.detail, once/dispose                                          | same; independent listeners, shared native bridge                                                                     | bridge, native state                   |
-| eventTarget               | ready, startJsEventBridge | element EventTarget; JSON string [name, detail]                                        | same events/encoding, one bridge per JS runtime                                                                       | bridge                                 |
+The current npm package and Cordova plugin ID are both
+`@equeo-legacy/cordova-plugin-firebasemessaging`. The global `FCM`, native service
+`FCMPlugin`, and supported method names remain. The earlier unscoped replacement ID
+requires removal before reinstallation; see [migration](MIGRATION.md).
 
-## Payload rules observed in source
+## Public surface
 
-Android service puts notification title/body at the top level, then overlays string
-data fields. Tap Activity copies all intent extras flat, including Firebase metadata.
-iOS preserves all userInfo (including aps), and fills absent title, subtitle, body,
-badge from UNNotificationContent. Neither platform nests custom data. The new plugin
-always sets a boolean wasTapped from the actual interaction (legacy custom data could
-overwrite it). Android system tap intents may omit notification title/body; the SDK
-only guarantees data extras. The plugin cannot recover fields Firebase did not include.
+| API                                        | Preserved contract                                                  | Deliberate correction or limit                                                           |
+| ------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `getToken()`                               | Promise returning the Messaging token.                              | Uses SDK completion; unavailable tokens and errors reject.                               |
+| `getAPNSToken()`                           | Actual iOS APNs hex string; empty string on Android.                | iOS rejects while registration is unavailable.                                           |
+| `hasPermission()`                          | Promise of a boolean.                                               | Real authorization; undetermined iOS state is false.                                     |
+| `requestPushPermission(options?)`          | Legacy argument shape and serialization.                            | Android 13+ runtime prompt; obsolete iOS polling settings are ignored.                   |
+| `deleteInstanceId()`                       | Method name and Promise shape.                                      | Deletes the default Messaging token, not shared Installation identity or server records. |
+| `subscribeToTopic`, `unsubscribeFromTopic` | Topic strings and declared `Promise<void>`.                         | Wait for SDK completion; no incidental legacy iOS topic-string return.                   |
+| `getInitialPushPayload()`                  | Notification payload or null; repeated reads.                       | Strict process cold-start lookup; warm taps/background receipt cannot populate it.       |
+| `clearAllNotifications()`                  | Clears delivered notifications.                                     | Does not additionally reset the iOS badge.                                               |
+| `createNotificationChannel(config)`        | Android channel configuration; iOS no-op.                           | Validates options/resources and reports errors.                                          |
+| `onNotification`, `onTokenRefresh`         | Helper callbacks, `once`, independently disposable subscriptions.   | Bounded startup buffering; no replay after drain.                                        |
+| `eventTarget`                              | `notification` / `tokenRefresh` CustomEvents with `detail`.         | Direct listeners share startup buffering with helpers.                                   |
+| Module exports                             | CommonJS singleton, named/default `FCM`, constructible `FCMPlugin`. | All instances share the native bridge; no Ionic-specific entry points.                   |
 
-The legacy service automatically subscribed to android/all; iOS subscribed to ios/all
-on registration and activation. These implicit topics are retained once at startup;
-failures are reported in native logs without failing unrelated explicit API calls.
+See the [API reference](docs/API.md) for signatures, channel options, and examples.
 
-## Discrepancies and deliberate corrections
+## Payload and lifecycle
 
-The README calls initial payload the message opening the app; native code stored the
-first warm tap and sometimes ordinary background receipt. Cold-start-only behavior is
-required here. Legacy README promises global token revocation and some commands report
-success before SDK completion; the replacement follows supported SDK semantics instead.
-Runtime exports were a CommonJS singleton, while declarations advertised named/default
-FCM plus a constructible FCMPlugin. Both forms are supported without creating extra
-native registrations. No Ionic entry points are supplied.
+Custom data remains flat and string values remain strings. iOS preserves `aps` and
+other `userInfo` fields. Android maps foreground title/body before overlaying custom
+data. The plugin reserves `wasTapped` and always writes the actual boolean
+interaction value; legacy custom data could overwrite it.
 
-Notification banners are suppressed in foreground for this plugin's remote messages.
-No background JS execution, silent push delivery, late-listener durable inbox, or
-terminated-app delivery is guaranteed. See README and docs/DEVICE-TESTS.md.
+The old native code could store a first warm tap or ordinary background receipt as
+an initial payload despite describing initial lookup as the message opening the
+app. This replacement limits it to the process's notification-caused cold start.
+Events and initial lookup remain independent and may expose that same message.
+
+The legacy Android click action `FCM_PLUGIN_ACTIVITY` and implicit startup topic
+requests (`android`/`all`, `ios`/`all`) are retained. Background Android tap display
+fields depend on what Firebase includes. Remote foreground presentation is suppressed.
+No durable inbox, background JavaScript, or terminated-app delivery is promised.
+Details are in [delivery](docs/DELIVERY.md).
 
 ## Firebase 13 / Messaging 26 registration transition
 
-Compiling the exact selected SDKs revealed that token-based `token`, `deleteToken`,
-and token-refresh callbacks are now deprecated **methods on the supported Messaging
-component**. Their replacements register Firebase Installation IDs and are not a
-semantics-preserving substitute for existing HTTP v1 `message.token` backends.
-Firebase Apple 13.1.1 explicitly rejects register/unregister unless its new
-Installation-ID mode is enabled. This plugin keeps that mode disabled and uses the
-still-available Messaging token path. It never links the obsolete Firebase Instance
-ID SDK. This is an unavoidable exception to eliminating every deprecated method
-while simultaneously requiring these SDK versions and unchanged token semantics.
-A future FID-based release requires a separately agreed backend/API migration.
+The selected Firebase Apple 13.1.1 and Android Messaging 26.0.1 SDKs still provide
+token registration, deletion, and refresh callbacks while marking those methods
+deprecated in favor of Firebase Installation ID registration. This plugin uses the
+supported **Messaging component's token path**, never the obsolete Instance ID SDK.
 
-Source: Firebase's selected SDK headers/implementation, notably
-[Apple FIRMessaging.h](https://github.com/firebase/firebase-ios-sdk/blob/13.1.1/FirebaseMessaging/Sources/Public/FirebaseMessaging/FIRMessaging.h)
-and [Android Messaging sources](https://github.com/firebase/firebase-android-sdk/tree/main/firebase-messaging).
+That choice preserves the existing backend's HTTP v1 `message.token` addressing.
+The replacement APIs use a different registration model and cannot be substituted
+without a backend/API migration. Keep `FirebaseMessagingInstallationIdEnabled` and
+the corresponding Android FID registration mode disabled for this release. A future
+FID migration needs separate application/backend design and validation.
+
+This is an explicit exception to removing all deprecated method calls. It is not
+a claim that token APIs are the preferred design for a new backend. The selected
+SDK's [Apple header](https://github.com/firebase/firebase-ios-sdk/blob/13.1.1/FirebaseMessaging/Sources/Public/FirebaseMessaging/FIRMessaging.h)
+and the [Android Messaging sources](https://github.com/firebase/firebase-android-sdk/tree/main/firebase-messaging)
+are the upstream references; the [validation record](docs/VALIDATION.md) identifies
+the SDK versions actually compiled.

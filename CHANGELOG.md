@@ -1,29 +1,40 @@
 # Changelog
 
-## 1.0.1 — 4 December 2026 (local package, unpublished)
+[AI:X — EXECUTE](https://0rwx.com/) · [Documentation index](docs/README.md)
 
-- Automatically enable the iOS app target's Push Notifications capability during
-  installation and prepare, and add missing APNs entitlements to its signing files.
-  Preserve unrelated entitlements, capabilities, and signing settings.
-- Preserve existing APNs environments by default. Initialize missing environments
-  with Xcode's development default; support `FCM_APNS_ENVIRONMENT` for explicit
-  development/production signing. Report invalid settings and unresolved custom paths.
-- Cover empty entitlements, custom/inherited signing paths, explicit environments,
-  unrelated targets, repeated prepare, and platform recreation in validation.
+Implementation versions below are repository milestones. Version 1.0.1 is prepared
+as a local package and has not been published to npm.
 
-- Use `@equeo-legacy/cordova-plugin-firebasemessaging` as both the npm name and
-  Cordova plugin ID, including Swift package/product identity and hook variables.
-- Remove the previous `cordova-plugin-equeo-firebasemessaging` ID before reinstalling
-  an application that used an earlier checkout.
+## Unreleased
 
-## 1.0.0
+- Call the Android runner's installed `sdkmanager` by its explicit path in GitHub Actions.
+- Rewrite the README and documentation into configuration, API, delivery,
+  troubleshooting, development, architecture, migration, and validation guides.
+- Add the AI:X / EXECUTE disclosure and link to the 0rwx framework.
 
-- Initial scoped release preserving the legacy non-Ionic FCM API and payloads.
-- Swift/Firebase SPM and Kotlin/Firebase BoM implementations for modern Cordova.
-- Automatic validated configuration installation, APNs registration, and Android
-  runtime notification permissions.
-- Process-local cold-start payloads, non-consuming reads, bounded event buffering,
-  and native interaction deduplication.
-- Generated CommonJS/declarations, payload fixtures, native state tests, clean
-  Cordova smoke builds, CI, migration guide, and framework-free example.
-- Supported Messaging token deletion replaces deprecated Instance ID APIs.
+## 1.0.1 — 4 December 2026
+
+- Enable the iOS app target's Push Notifications capability on installation/prepare.
+- Fill missing APNs entitlements and signing-file references while preserving
+  unrelated entitlements, capabilities, profiles, and extension targets.
+- Preserve existing APNs environments; initialize missing values to `development`
+  and support explicit `FCM_APNS_ENVIRONMENT` configuration.
+- Report invalid environment settings and unresolved custom signing paths.
+- Add coverage for signing paths, environment selection, idempotence, and unrelated targets.
+- Align the Cordova plugin and Swift package/product identities with the scoped
+  npm name `@equeo-legacy/cordova-plugin-firebasemessaging`.
+- Add scoped removal/reinstall checks and restrict Vitest to this plugin's own suite.
+
+Earlier checkouts using `cordova-plugin-equeo-firebasemessaging` must remove that
+installation before adding the scoped ID. See [migration](MIGRATION.md).
+
+## 1.0.0 — 10 November 2026
+
+- Initial modern implementation of the legacy non-Ionic `FCM` API.
+- Swift/Firebase SPM and Kotlin/Firebase BoM native implementations.
+- Validated Firebase configuration copying and automatic APNs registration.
+- Android notification permission requests and channel support.
+- Process-local cold-start payloads, bounded buffering, and callback deduplication.
+- Generated JavaScript/declarations, example app, fixtures, native tests, smoke builds,
+  CI workflow, compatibility audit, and device checklist.
+- Messaging token deletion in place of obsolete Instance ID APIs.

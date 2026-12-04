@@ -1,111 +1,99 @@
-# Implementation delivery
+# Architecture and native integration
 
-## Local version 1.0.1 — 4 December 2026
+[AI:X — EXECUTE](https://0rwx.com/) · [Documentation index](README.md)
 
-This version is prepared for local installation and is not published to npm. The
-iOS prepare hook now enables the application target's Push Notifications
-capability and fills missing APNs entitlements. It follows the target's signing
-file paths, including inherited paths and custom build-configuration names, and
-preserves unrelated entitlements, capabilities, and signing settings. Existing
-APNs environments are retained unless `FCM_APNS_ENVIRONMENT` explicitly selects
-`development` or `production`; missing values use Xcode's development default.
-Signing profiles, Apple accounts, and Firebase APNs credentials remain app-owned.
+The plugin preserves the legacy `FCM` surface while separating JavaScript commands,
+platform integration, notification state, and Firebase operations. See
+[validation](VALIDATION.md) for what has actually been exercised.
 
-## Architecture
+## JavaScript bridge
 
-The public TypeScript bridge compiles directly to CommonJS. The singleton, global
-FCM, named/default exports, constructor, Promise signatures, events, listener
-identity/once/disposal and CustomEvent.detail are preserved. One native callback is
-shared by all instances. Both direct EventTarget and helper listeners participate in
-a bounded startup drain without replaying already delivered events.
+`src/ts/FCMPlugin.ts` compiles into the distributed CommonJS entry and declarations.
+The global singleton, default/named exports, and constructible `FCMPlugin` share one
+native bridge. Native commands use the service name `FCMPlugin`.
 
-The npm name, Cordova XML ID, package.json Cordova ID, and Swift package/product
-identity are all `@equeo-legacy/cordova-plugin-firebasemessaging`. Configuration hooks
-read the ID from package metadata. Earlier checkouts used an unscoped Cordova ID;
-MIGRATION.md describes removing that installation before adding the scoped one.
+Notification and token events use `CustomEvent.detail`. Helper subscriptions and
+direct EventTarget listeners participate in bounded startup buffering. Listener
+identity, disposal, `once`, and abort handling prevent duplicate JS registrations
+without claiming transport-level exactly-once delivery.
 
-Swift separates commands, Firebase configuration validation, a process coordinator,
-and queue/initial state. The scene adapter captures a cold-start notification before
-Cordova initializes the WebView. Firebase's proxy handles APNs mapping. Existing
-notification/messaging delegates are forwarded; a small Swift CDVAppDelegate
-extension handles delivered silent notifications without swizzling or class takeover.
+## iOS runtime
 
-Kotlin separates commands, Firebase service, early process/Activity state, payloads,
-channels, and a synchronized queue. The existing main Activity handles the legacy
-FCM_PLUGIN_ACTIVITY action. No exported tap trampoline or duplicate local notification
-is created. Firebase's system notification/PendingIntent behavior is retained.
+The Swift sources in `src/ios` separate command handling, Firebase configuration
+validation, notification state, and `FCMRuntime`. The runtime survives Cordova plugin
+or WebView recreation within the process. It configures the default Firebase app
+when needed and retains an already configured default app.
 
-Each native queue holds 64 events; recent interaction identities are bounded to 128.
-Initial payload state is process-local, non-consuming, and independent of event
-consumption. WebView recreation detaches bridge ownership without erasing launch
-state. SDK token/topic operations complete once and reject on failures/timeouts.
+The generated host `SceneDelegate` derives from `FCMSceneDelegate`, which captures
+`UIScene.ConnectionOptions.notificationResponse` before Cordova initializes the
+WebView. Custom `willConnectTo` overrides must call `super`. Unsupported custom
+superclass hierarchies fail with integration guidance rather than being replaced.
 
-## Files
+Firebase's supported AppDelegate proxy handles APNs-token mapping. The plugin's
+notification coordinator forwards to notification/messaging delegates installed
+before it, including local-notification callbacks. Remote foreground presentation
+is suppressed. A later delegate replacement must forward callbacks or it can
+prevent this plugin from seeing events. The plugin does not repeatedly take over
+delegates or add its own swizzling.
 
-```text
-plugin.xml, Package.swift, package.json, package-lock.json
-src/ts/FCMPlugin.ts
-src/ios/{FCMPlugin,FCMRuntime,FirebaseConfiguration,NotificationState}.swift
-src/android/{FCMPlugin,FCMMessagingService,RuntimeState,EventState,Payload,Channels}.kt
-src/android/firebase.gradle
-www/FCMPlugin.js, types/FCMPlugin.d.ts
-scripts/{configure.js,build.cjs,smoke.cjs,test-swift.cjs,verify-package.cjs}
-tests/{javascript,fixtures,ios,android}/
-.github/workflows/ci.yml
-example/{config.xml,package.json,www/}
-README.md, MIGRATION.md, COMPATIBILITY.md, CHANGELOG.md, LICENSE, NOTICE
-docs/{VALIDATION,DEVICE-TESTS,IMPLEMENTATION-REPORT}.md
-```
+A Swift extension supplies Cordova's otherwise-unimplemented remote-fetch callback
+for delivered silent messages. A custom AppDelegate implementation of that selector
+must forward delivered payloads to
+`FCMRuntime.shared.backgroundReceipt(_:background:)` and finish the OS callback.
+Competing extensions for the same selector need a single owner and explicit
+forwarding. Background receipt does not imply background JavaScript execution.
 
-## Dependencies and builds
+## Android runtime
 
-Cordova CLI 13.0.0, iOS 8.x (tested 8.2.0), Android 15.x (tested 15.1.0).
-iOS 15+, Firebase Apple 13.1.1 through SPM, Xcode 26.2+ / Swift compiler 6.2.3+.
-Actual Apple build used Xcode 27.2 / Swift 6.4.2.
-Android API 24+, target/compile 36, Build Tools 36.0.0, Firebase BoM 35.1.0 /
-Messaging 26.0.1, Google Services 4.5.0, Kotlin 2.1.21, AGP 8.10.1,
-Gradle 8.14.2, JDK 17 (tested 17.0.19). Native tooling is supplied by Cordova.
-The distributed plugin has no production npm dependencies.
+The Kotlin sources in `src/android` separate commands, Firebase service handling,
+early process/activity state, payload normalization, channels, and synchronized
+event state. A startup provider and Activity callbacks establish process launch
+state before the Cordova bridge attaches.
 
-Both native builds passed in fresh Cordova applications with package contents.
-Automated checks passed: **63 JavaScript/configuration, 7 Swift, and 9 Kotlin tests**,
-strict TypeScript consumers, lint, formatting, generated outputs, package validation,
-and repeated prepare. Full commands and limits are in VALIDATION.md.
+The existing main Activity receives `FCM_PLUGIN_ACTIVITY` taps. Firebase owns system
+notification/PendingIntent creation. The plugin does not introduce an exported tap
+trampoline or post duplicate local notifications. See [delivery](DELIVERY.md) for
+payload availability and identity rules.
 
-## Compatibility and migration
+## State and command completion
 
-Use the compatibility matrix in COMPATIBILITY.md for every public action.
-Flat data and string values remain unchanged; iOS retains aps, Android maps foreground
-title/body before overlaying data. wasTapped is always boolean. The legacy click
-action remains supported. Modern permission behavior, declared void topic results,
-Messaging-only token deletion, and strict cold-start lookup deliberately correct
-legacy implementation bugs. Initial lookup and notification events can expose the
-same cold-start notification through their two independent APIs.
+Native events are queued up to 64 entries. Recent interaction identities are bounded
+to 128 entries. Receipt and tap remain separate interactions. Initial payload is
+process-local and non-consuming; bridge recreation detaches ownership without
+erasing launch state. The JavaScript startup queue also holds up to 64 events.
 
-Remove the legacy plugin ID, remove obsolete native/version/proxy settings, put real
-Firebase configs in the Cordova root, and install this package. Recreate old generated
-platforms where legacy native files remain. Cordova-global application method calls
-need no changes. See MIGRATION.md for commands and TypeScript import identity changes.
+Token/topic commands wait for SDK completion, complete their callback once, and
+reject on errors or a 60-second timeout. The underlying SDK may still complete an
+operation after the plugin's timeout. No event queue is persisted to disk.
 
-For the current unpublished local checkout:
+## Installation and preparation
 
-```sh
-cordova plugin add /Users/ikki/Desktop/GitHub/cordova-plugin-firebasemessaging
-cordova prepare
-```
+`plugin.xml` declares native registration and Cordova hooks. `Package.swift` supplies
+the iOS library and pinned Firebase dependency; Cordova adapts its Cordova package
+dependency to the host. Android's Gradle fragment declares Messaging through the
+pinned BoM, leaving Cordova in control of AGP, Kotlin, and the Gradle wrapper.
 
-After publishing the release, the normal installation is:
+`scripts/configure.js` validates/copies Firebase configuration, applies supported
+Cordova build preferences, adapts the scene integration, and enables iOS push
+capability and missing APNs entitlements. It uses Cordova/platform-owned parsers,
+so the plugin needs no production npm dependencies. Its writes are idempotent.
 
-```sh
-cordova plugin add @equeo-legacy/cordova-plugin-firebasemessaging
-```
+Removal restores the generated scene import/superclass but retains shared Firebase
+resources, build preferences, capability, and entitlements. Application owners
+review those retained settings when removing Firebase entirely.
 
-## Remaining verification and issues
+## Source map
 
-Complete DEVICE-TESTS.md with actual Firebase/APNs credentials and physical devices.
-No real-device delivery or signed archive is claimed. CI is configured but has not
-run remotely. Firebase's new FID registration APIs do not preserve existing token
-backends, so deprecated methods on the supported Messaging component are retained
-as an explicitly documented compatibility exception. Development tooling currently
-has upstream glob/minimatch advisories; see VALIDATION.md. Nothing was published or
-pushed remotely.
+| Location                                                           | Responsibility                                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `src/ts`, `www`, `types`                                           | Authored bridge and generated distribution.                     |
+| `src/ios`                                                          | Swift commands, runtime, configuration, state, normalization.   |
+| `src/android`                                                      | Kotlin commands, Firebase service, lifecycle, channels, state.  |
+| `scripts/configure.js`                                             | Consuming-project integration.                                  |
+| `scripts/smoke.cjs`, `scripts/test-swift.cjs`                      | Temporary native applications and tests.                        |
+| `tests/javascript`, `tests/ios`, `tests/android`, `tests/fixtures` | Bridge, hooks, state, payload, and native integration coverage. |
+| `example`                                                          | Framework-free Cordova application.                             |
+
+The selected Firebase SDKs' token APIs are deprecated in favor of a different
+registration model. Retaining those methods is an explicit [compatibility decision](../COMPATIBILITY.md#firebase-13--messaging-26-registration-transition),
+not use of the obsolete Firebase Instance ID component.

@@ -1,23 +1,32 @@
-# Migration from the legacy FCM plugin
+# Migration to version 1.0.1
 
-Version 1.0.1 is prepared as a local package and is not published to npm. Install
-this checkout or extract the supplied `.tgz` and install its `package` directory;
-the registry commands below apply to a future publication. Cordova CLI 13's direct
-tarball installation attempts a registry lookup, so use the extracted directory.
+[AI:X — EXECUTE](https://0rwx.com/) · [Documentation index](docs/README.md)
 
-For an app already using the scoped plugin ID, remove the installed copy, then add
-the extracted 1.0.1 package or checkout. Use the iOS platform recreation procedure below if
-Cordova creates an empty Podfile during removal. Save application-owned native
-customizations before recreating a platform. Preparing the updated plugin repairs
-missing Push Notifications capability and APNs entitlements; a native rebuild is
-required. Existing APNs environments are preserved unless `FCM_APNS_ENVIRONMENT`
-is explicitly set. See the README for manual signing configuration.
+Version 1.0.1 is prepared for local installation and has not been published to npm.
+Use the checkout or extract a local tarball and install its `package` directory.
+The JavaScript global remains `FCM`, and the native service remains `FCMPlugin`.
 
-If you installed an earlier checkout of this replacement plugin, remove its former
-ID before installing the current scoped ID:
+## Identify the installed plugin
 
-For an application with iOS, save any application-owned native customizations before
-recreating the generated iOS platform:
+Run `cordova plugin list` in the consuming app and remove the ID actually installed:
+
+| Earlier installation                 | ID                                               |
+| ------------------------------------ | ------------------------------------------------ |
+| Audited legacy plugin                | `cordova-plugin-fcm-with-dependecy-updated`      |
+| Earlier checkout of this replacement | `cordova-plugin-equeo-firebasemessaging`         |
+| Current scoped identity              | `@equeo-legacy/cordova-plugin-firebasemessaging` |
+
+The legacy ID's spelling is intentional. Remove old native implementations before
+installing this replacement; do not keep two plugins owning the same FCM integration.
+The scoped npm name, Cordova ID, and Swift package/product identity now match.
+
+## Upgrade an earlier checkout
+
+Save application-owned native customizations before recreating a generated platform.
+Keep your real Firebase configuration files at the Cordova app root, and preserve
+any installation variables you need to supply again.
+
+For an app with the earlier unscoped replacement ID and an existing iOS platform:
 
 ```sh
 cordova plugin rm cordova-plugin-equeo-firebasemessaging
@@ -27,89 +36,63 @@ cordova platform add ios@8.2.0
 cordova prepare
 ```
 
-For Android-only applications, omit the two iOS platform commands. Recreating iOS
-also avoids a Cordova iOS 8 removal quirk: it can create an empty `Podfile` even for
-SPM-only plugins, causing the next prepare to request CocoaPods. The plugin does
-not delete application Podfiles or add Firebase CocoaPods dependencies.
+If the installed plugin already has the scoped ID, use
+`cordova plugin rm @equeo-legacy/cordova-plugin-firebasemessaging` as the first command.
+For Android-only applications, omit the two iOS platform commands. Recreate Android
+as well if upgrading an unsupported platform version or removing stale native code.
 
-After publication, use `@equeo-legacy/cordova-plugin-firebasemessaging` instead of the
-local path. The npm name and Cordova plugin ID now match. Reapply any installation
-variables when reinstalling; application-level configuration preferences remain in
-`config.xml`. The `FCM` global and `FCMPlugin` native service name are unchanged.
+Cordova iOS 8 can leave an empty `Podfile` when removing an SPM-only plugin. Recreating
+the generated iOS platform avoids a subsequent prepare requesting CocoaPods. The
+plugin does not delete application Podfiles or add Firebase CocoaPods dependencies.
 
-1. Check `cordova plugin list` and remove the installed legacy ID. The audited
-   repository used `cordova-plugin-fcm-with-dependecy-updated`:
+After installing 1.0.1, prepare configures the app's Push Notifications capability
+and fills missing APNs entitlements. Existing APNs environments are retained unless
+`FCM_APNS_ENVIRONMENT` explicitly overrides them. Rebuild the native app; see
+[signing configuration](docs/CONFIGURATION.md#ios-signing-and-apns).
 
-   ```sh
-   cordova plugin rm cordova-plugin-fcm-with-dependecy-updated
-   ```
+## Replace the legacy implementation
 
-2. Upgrade to Cordova CLI 13, cordova-ios 8.x / iOS 15+, and cordova-android
-   15.x / API 24+. Install Xcode 26.2+ with Swift 6.2.3+, JDK 17, Android SDK 36,
-   and Build Tools 36.0.0. See README for exact selected versions.
-3. Put Firebase application configuration files at the Cordova root. Replace old
-   www/platform-local config copies with root files or the documented
+1. Save native app customizations and remove the legacy plugin ID shown by
+   `cordova plugin list`.
+2. Upgrade the CLI to Cordova 13.x. Use cordova-ios 8.x / iOS 15+ and
+   cordova-android 15.x / API 24+. Check the full [tool requirements](docs/CONFIGURATION.md#native-dependencies).
+3. Recreate unsupported or stale generated platforms after preserving customizations.
+   For iOS removal/reinstallation, follow the procedure above.
+4. Remove legacy AppDelegate categories, Firebase CocoaPods integration, and
+   `FirebaseAppDelegateProxyEnabled=false`. Keep an APNs-enabled App ID and matching
+   provisioning profile. Configure Firebase's APNs credentials separately.
+5. Put the correct Firebase app files beside `config.xml`, or configure
    `FCM_ANDROID_CONFIG_FILE` / `FCM_IOS_CONFIG_FILE` preferences.
-4. Remove `FirebaseAppDelegateProxyEnabled=false` from application configuration.
-   Remove legacy AppDelegate categories and Firebase CocoaPods integration. Enable
-   push notifications on the Apple App ID and use a matching provisioning profile.
-   Version 1.0.1 configures the Xcode capability and fills missing APNs entitlements;
-   review `FCM_APNS_ENVIRONMENT` in the README when using manual signing.
-5. Remove obsolete SDK/tool version variables: `ANDROID_FCM_VERSION`,
-   `ANDROID_IID_VERSION`, `ANDROID_FIREBASE_BOM_VERSION`,
-   `ANDROID_GOOGLE_SERVICES_VERSION`, `ANDROID_GRADLE_TOOLS_VERSION`,
-   `IOS_FIREBASE_MESSAGING_VERSION`. Keep `ANDROID_DEFAULT_NOTIFICATION_ICON` if used.
-6. Install the replacement and prepare:
+6. Remove obsolete version variables: `ANDROID_FCM_VERSION`, `ANDROID_IID_VERSION`,
+   `ANDROID_FIREBASE_BOM_VERSION`, `ANDROID_GOOGLE_SERVICES_VERSION`,
+   `ANDROID_GRADLE_TOOLS_VERSION`, and `IOS_FIREBASE_MESSAGING_VERSION`.
+   `ANDROID_DEFAULT_NOTIFICATION_ICON` remains supported.
+7. Install the local plugin, add the supported platforms that are not already
+   present, then run `cordova prepare` and rebuild.
 
-   ```sh
-   cordova plugin add @equeo-legacy/cordova-plugin-firebasemessaging
-   cordova prepare
-   ```
+Cordova-global calls need no package import changes. Update TypeScript imports to
+`@equeo-legacy/cordova-plugin-firebasemessaging` if your app uses module imports.
+No Ionic, Angular, or RxJS wrapper is shipped.
 
-7. If generated projects retain legacy files/build settings, recreate them (save
-   application-owned native customizations first):
+## Behavior to review
 
-   ```sh
-   cordova platform rm android ios
-   cordova platform add android@15.1.0 ios@8.2.0
-   cordova prepare
-   ```
+| Area                       | Current behavior                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Permissions                | Returns actual authorization and requests Android 13+ notification permission. Undetermined iOS authorization is false.               |
+| Token deletion             | Deletes only the default Messaging token; preserves the shared Installation identity. Server records need application management.     |
+| Topic commands             | Await SDK completion and resolve `void`; errors/timeouts reject.                                                                      |
+| Initial notification       | Non-consuming lookup for this process's notification-caused cold start. Warm taps and ordinary background receipt cannot populate it. |
+| Initial lookup plus events | Both may expose the same cold-start message. Coordinate business actions in your app.                                                 |
+| Payload                    | Custom data stays flat; `wasTapped` is always boolean.                                                                                |
+| Android tap title/body     | Availability depends on Firebase's intent extras. Include required strings in `data`.                                                 |
+| iOS notification clearing  | Removes delivered notifications without an extra badge reset.                                                                         |
+| Buffering                  | Bounded, process-local startup buffering; no durable inbox or background JS guarantee.                                                |
 
-Supported `FCM` method calls, event names, CustomEvent.detail, disposal/once, and
-flat custom payload handling remain the same. Update TypeScript package imports to
-the new npm package identity if used; Cordova-global calls need no code changes.
-No Ionic, Angular, or RxJS wrappers are shipped.
+The old implicit `ios`/`all` and `android`/`all` topic requests remain. The existing
+`FCM_PLUGIN_ACTIVITY` click action is supported on Android's main activity.
 
-Firebase Apple 13 / Android Messaging 26 still support token registration but mark
-those methods deprecated in favor of FID registration. Keep the new FID mode disabled
-for existing message.token backends. This is documented explicitly in COMPATIBILITY.md;
-changing backend addressing is outside this API-compatible migration.
-
-Deliberate corrections:
-
-- `requestPushPermission()` requests Android 13+ permission and returns real
-  authorization; it no longer always returns true. Undetermined iOS permission
-  consistently returns false from `hasPermission()`.
-- `deleteInstanceId()` deletes only the default **Messaging registration token**.
-  Shared Installation identity is preserved. Auto-initialization/getToken can
-  regenerate it; backend records and topic removal need explicit management.
-- Topic operations await SDK completion and resolve void as declared; incidental
-  legacy iOS topic-string results are no longer returned. Errors/timeouts reject.
-- Initial lookup is non-consuming and limited to a notification-caused cold start of this
-  process. Warm taps/background receipt no longer become an initial payload.
-  Initial lookup and notification events remain independent: the same cold-start
-  payload may be received from both.
-- Reserved `wasTapped` is always boolean, even if custom data supplies that key.
-  iOS clears delivered notifications without legacy badge-reset side effects.
-- Background Android tap title/body availability depends on Firebase's intent
-  extras. Send required display strings in data as well. The legacy
-  `FCM_PLUGIN_ACTIVITY` click action is supported on the existing main activity.
-- Native/JS startup buffers improve early delivery, with documented bounded
-  memory limits; they do not provide a durable inbox or guaranteed background JS.
-
-Review README's delegate coexistence and SceneDelegate integration notes before
-combining with another notification plugin. The removal hook restores the generated iOS superclass/import when this replacement
-is later uninstalled. Shared build preferences/resources remain available to other
-plugins.
-Run the device checklist with your actual signing, APNs key, Firebase files, and
-backend messages before shipping.
+Keep Firebase's FID registration mode disabled for an existing `message.token`
+backend. The selected SDKs' token APIs are deprecated but retained for compatibility;
+see the [audit](COMPATIBILITY.md#firebase-13--messaging-26-registration-transition).
+Review [delegate coexistence](docs/IMPLEMENTATION-REPORT.md#ios-runtime) if combining
+notification plugins, then complete [device acceptance](docs/DEVICE-TESTS.md).
